@@ -433,6 +433,117 @@ textarea:focus-visible {
   flex: 1;
 }
 
+.chat-frame > .event-monitor {
+  flex: 0 0 auto;
+}
+
+.event-monitor {
+  max-height: 235px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border: 1px solid #30312b;
+  border-radius: 8px;
+  background: #171815;
+}
+
+.event-monitor > summary {
+  display: flex;
+  min-height: 35px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  color: #d4d5d0;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  list-style-position: inside;
+}
+
+.event-count {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 9px;
+  background: #292c22;
+  color: var(--green);
+  font-family: "DM Mono", monospace;
+  font-size: 9px;
+}
+
+.event-list {
+  display: grid;
+  max-height: 190px;
+  gap: 6px;
+  overflow: auto;
+  margin: 0;
+  padding: 0 9px 9px;
+  list-style: none;
+}
+
+.event-empty {
+  padding: 8px 5px;
+  color: #777870;
+  font-size: 10px;
+}
+
+.event-item {
+  padding: 8px 9px;
+  border: 1px solid #2b2c27;
+  border-radius: 6px;
+  background: #1b1c19;
+}
+
+.event-item-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.event-item-heading strong {
+  color: #d8d9d3;
+  font-size: 10px;
+}
+
+.event-item-heading code {
+  color: #929583;
+  font-family: "DM Mono", monospace;
+  font-size: 8px;
+}
+
+.event-item > p {
+  margin: 5px 0 0;
+  color: #85867f;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.event-payload {
+  margin-top: 7px;
+  color: #aeb09f;
+  font-size: 9px;
+}
+
+.event-payload > summary {
+  cursor: pointer;
+}
+
+.event-payload pre {
+  max-height: 150px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 8px;
+  border-radius: 4px;
+  background: #11120f;
+  color: #c7c9bd;
+  font-family: "DM Mono", monospace;
+  font-size: 9px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .welcome-screen {
   display: flex;
   width: min(100%, 680px);
