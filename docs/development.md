@@ -1,8 +1,8 @@
 # 开发指南
 
-本文介绍如何安装依赖、开发、构建和运行 AG-UI Chat。项目是 React + TypeScript
-浏览器客户端，通过 CopilotKit UI 和 AG-UI `HttpAgent` 连接实现 AG-UI 协议的
-LangGraph 服务。
+本文介绍如何安装依赖、开发、构建和运行 AG-UI Chat。项目使用 React +
+TypeScript 构建界面，CopilotKit UI 和 AG-UI `HttpAgent` 连接 LangGraph 服务；
+Electron 将同一界面打包为 Windows 和 Linux 桌面应用。
 
 ## 环境要求
 
@@ -10,6 +10,8 @@ LangGraph 服务。
 - 一个可访问的 `ag_ui_langgraph` / AG-UI Agent HTTP 端点
 - 可选：GNU Make。Windows 可通过 Git Bash、MSYS2 或 WSL 使用 Make；PowerShell
   用户也可以直接运行本文中的 npm 命令
+- Linux 本机打包需要对应桌面环境的系统库；跨平台并行构建可使用仓库的
+  GitHub Actions 工作流
 
 ## 快速启动
 
@@ -34,6 +36,65 @@ Token 或 JSON 格式的自定义请求头。
 端点地址会保存到当前浏览器的 localStorage；认证凭据只保存在页面运行期间的
 内存中。客户端不包含模型服务或 LangGraph 后端。
 
+## 桌面应用开发与打包
+
+### 桌面开发模式
+
+```sh
+make desktop-dev
+# 或
+npm run desktop:dev
+```
+
+该命令同时启动 Vite 和 Electron；修改 `src/` 文件后，界面会热更新。桌面窗口
+加载 `http://127.0.0.1:5173`。结束开发时关闭 Electron 窗口或按 `Ctrl+C` 停止
+命令。
+
+Electron 生产包通过本机回环 HTTP 服务提供前端资源，默认来源为
+`http://127.0.0.1:4173`。AG-UI 后端的 CORS 配置需允许这个来源；开发模式需允许
+`http://127.0.0.1:5173`。后端需允许 `Authorization` 等客户端实际发送的请求头。
+
+### 当前操作系统打包
+
+```sh
+make desktop
+# 或
+npm run desktop:dist
+```
+
+该命令先执行 TypeScript 检查和 Vite 生产构建，再由 electron-builder 按当前主机
+平台生成安装文件。结果放在 `release/`：
+
+- **Windows**：`AG-UI Chat-<version>-Setup.exe`，NSIS 单击安装，默认安装到当前
+  用户目录，并创建桌面和开始菜单快捷方式。
+- **Linux**：`AG-UI Chat-<version>.AppImage` 和 `AG-UI Chat-<version>.deb`。
+  AppImage 可直接运行；`.deb` 可通过图形软件安装器或系统包管理器安装。
+
+也可以显式选择目标：
+
+```sh
+make desktop-windows
+make desktop-linux
+```
+
+显式跨平台打包受本机工具链限制（例如 Windows 安装器的 Wine/NSIS 环境）。推荐用
+仓库的 GitHub Actions 工作流在 Windows 和 Linux Runner 上并行构建，避免本地交叉
+编译依赖：
+
+1. 在 GitHub 仓库打开 **Actions → Desktop packages → Run workflow**；推送到
+   `main` 分支也会自动构建。
+2. 等待 Windows 和 Linux 两个矩阵任务完成。
+3. 从工作流运行页面下载 `ag-ui-chat-windows` 和 `ag-ui-chat-linux` 两个产物。
+
+工作流文件：`.github/workflows/desktop-build.yml`。
+
+### 桌面安全边界
+
+- Electron 窗口启用 `contextIsolation`、`sandbox`，并禁用 Node 集成。
+- 桌面包只开放绑定在 `127.0.0.1:4173` 的静态资源服务，不监听局域网地址。
+- 应用不会绕过浏览器 CORS 或关闭 Web 安全策略。后端应仅允许所需的桌面/开发
+  来源；生产后端不要为了方便而无条件开放任意来源。
+
 ## Make 命令
 
 | 命令 | 作用 |
@@ -44,10 +105,15 @@ Token 或 JSON 格式的自定义请求头。
 | `make build` | 执行 TypeScript 检查并生成生产构建 |
 | `make check` | 以生产构建作为验证检查 |
 | `make preview` | 本地预览 `dist/` 中的生产构建 |
-| `make clean` | 删除生成的 `dist/` 目录 |
+| `make desktop-dev` | 用 Vite 热更新启动 Electron 桌面应用 |
+| `make desktop` | 为当前操作系统构建桌面安装包 |
+| `make desktop-windows` | 构建 Windows NSIS 安装程序 |
+| `make desktop-linux` | 构建 Linux AppImage 和 `.deb` 包 |
+| `make clean` | 删除生成的 `dist/` 和 `release/` 目录 |
 
-`make preview` 需要先运行 `make build`。对应的 npm 命令分别是 `npm ci`、
-`npm run dev`、`npm run build` 和 `npm run preview`。清理构建产物可用：
+`make preview` 需要先运行 `make build`。对应的 npm 命令包括 `npm ci`、
+`npm run dev`、`npm run build`、`npm run preview`、`npm run desktop:dev` 和
+`npm run desktop:dist`。清理构建产物可用：
 
 ```sh
 make clean
@@ -73,7 +139,9 @@ node -e "require('node:fs').rmSync('dist', { recursive: true, force: true })"
 - `index.html`：Vite 页面入口和 HTML 元数据。
 - `vite.config.ts`：Vite 配置。
 - `package.json`、`package-lock.json`：npm scripts、依赖及锁定版本。
-- `Makefile`：常用 npm 工作流的便捷入口。
+- `desktop/main.cjs`：Electron 主进程、窗口安全配置和本地静态资源服务。
+- `.github/workflows/desktop-build.yml`：并行构建 Windows/Linux 安装包。
+- `Makefile`：常用 npm 与桌面打包工作流的便捷入口。
 
 ## 连接 LangGraph Agent
 

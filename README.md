@@ -1,9 +1,9 @@
 # AG-UI Chat
 
-A cross-platform browser chat client built with React, CopilotKit, and the AG-UI
-JavaScript client. It connects directly to a LangGraph endpoint that speaks the
-AG-UI protocol (including servers built with `ag_ui_langgraph`); a separate
-CopilotKit runtime is not required.
+A cross-platform desktop and browser chat client built with React, CopilotKit,
+Electron, and the AG-UI JavaScript client. It connects directly to a LangGraph
+endpoint that speaks the AG-UI protocol (including servers built with
+`ag_ui_langgraph`); a separate CopilotKit runtime is not required.
 
 ## Requirements
 
@@ -33,6 +33,19 @@ make build
 make preview
 ```
 
+To run the desktop application during development:
+
+```sh
+make desktop-dev
+```
+
+To build a desktop installer for the current operating system, run `make
+desktop`. Windows produces a one-click NSIS `.exe` installer; Linux produces an
+`.AppImage` and a `.deb` package. `make desktop-windows` and `make desktop-linux`
+select explicit targets. Packages are written to `release/`. For simultaneous
+Windows and Linux builds, use the parallel GitHub Actions workflow from the
+Actions tab or run it with `gh workflow run desktop-build.yml`.
+
 The agent server must permit browser requests from the client origin through
 CORS. If the client is served over HTTPS, the agent endpoint must also use
 HTTPS. The initial endpoint is `http://localhost:8000/agent`; change it to the
@@ -44,6 +57,7 @@ route configured by your LangGraph server.
 - Configurable endpoint, Bearer authentication, and custom string headers
 - A fresh AG-UI thread ID for each new chat
 - Responsive layout for desktop and mobile browsers
+- Electron desktop packaging for Windows and Linux
 
 This repository contains the client only. It does not include a model, API key,
 or LangGraph agent server.

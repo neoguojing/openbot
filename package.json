@@ -3,23 +3,63 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "desktop:dev": "concurrently --kill-others \"vite --host 127.0.0.1 --strictPort\" \"wait-on http://127.0.0.1:5173 && cross-env ELECTRON_START_URL=http://127.0.0.1:5173 electron .\"",
+    "desktop:dist": "npm run build && electron-builder --publish never",
+    "desktop:dist:windows": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "desktop:dist:linux": "npm run build && electron-builder --linux AppImage deb --x64 --publish never"
   },
-  "dependencies": {
+  "dependencies": {},
+  "devDependencies": {
     "@ag-ui/client": "1.0.5",
     "@copilotkit/react-core": "^1.93.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "zod": "^4.1.12"
-  },
-  "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "wait-on": "^9.5.1",
+    "zod": "^4.1.12"
+  },
+  "build": {
+    "appId": "com.openbot.agui.chat",
+    "productName": "AG-UI Chat",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "win": {
+      "target": ["nsis"],
+      "artifactName": "${productName}-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Utility",
+      "maintainer": "OpenBot contributors",
+      "artifactName": "${productName}-${version}.${ext}"
+    }
   }
 }
