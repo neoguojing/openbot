@@ -27,19 +27,30 @@ const eventTitles: Record<string, string> = {
   STATE_DELTA: "共享状态变更",
   MESSAGES_SNAPSHOT: "消息历史快照",
   REASONING_START: "推理阶段开始",
-  REASONING_MESSAGE_START: "推理消息开始",
   REASONING_MESSAGE_CONTENT: "推理内容（正文隐藏）",
-  REASONING_MESSAGE_END: "推理消息结束",
   REASONING_END: "推理阶段结束",
-  REASONING_ENCRYPTED_VALUE: "加密推理数据",
-  SUBAGENT_STARTED: "子代理开始",
-  SUBAGENT_FINISHED: "子代理完成",
-  SUBAGENT_ERROR: "子代理错误",
-  ACTIVITY_SNAPSHOT: "活动快照",
-  ACTIVITY_DELTA: "活动更新",
-  CUSTOM: "自定义事件",
-  RAW: "原始事件",
 };
+
+const supportedEventTypes = new Set([
+  "RUN_STARTED",
+  "RUN_FINISHED",
+  "RUN_ERROR",
+  "STEP_STARTED",
+  "STEP_FINISHED",
+  "TEXT_MESSAGE_START",
+  "TEXT_MESSAGE_CONTENT",
+  "TEXT_MESSAGE_END",
+  "TOOL_CALL_START",
+  "TOOL_CALL_ARGS",
+  "TOOL_CALL_END",
+  "TOOL_CALL_RESULT",
+  "REASONING_START",
+  "REASONING_MESSAGE_CONTENT",
+  "REASONING_END",
+  "STATE_SNAPSHOT",
+  "STATE_DELTA",
+  "MESSAGES_SNAPSHOT",
+]);
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -55,6 +66,16 @@ function stringField(
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
+function previewContent(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    return value.length > 120 ? `${value.slice(0, 120)}…` : value;
+  }
+  if (Array.isArray(value)) {
+    return `${value.length} 个内容片段`;
+  }
+  return undefined;
+}
+
 function summarizeMessage(message: unknown): string | undefined {
   const record = asRecord(message);
   if (!record) {
@@ -64,9 +85,7 @@ function summarizeMessage(message: unknown): string | undefined {
   const kind = stringField(record, "type") ?? stringField(record, "role");
   const name = stringField(record, "name");
   const status = stringField(record, "status");
-  const content = stringField(record, "content");
-  const contentPreview =
-    content && content.length > 120 ? `${content.slice(0, 120)}…` : content;
+  const contentPreview = previewContent(record.content);
   const parts = [
     kind === "tool" ? "工具结果" : kind,
     name,
@@ -77,24 +96,116 @@ function summarizeMessage(message: unknown): string | undefined {
 }
 
 function describeEvent(event: BaseEvent): Omit<DisplayEvent, "id"> {
-  if (event.type.startsWith("REASONING_")) {
-    return {
-      type: event.type,
-      title: eventTitles[event.type] ?? "推理事件（正文隐藏）",
-      summary: "已收到 reasoning 事件；为避免暴露内部推理内容，正文不展示。",
-    };
-  }
-
+  const data = asRecord(event);
   switch (event.type) {
+    case "RUN_STARTED":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: [
+          "Agent 开始处理请求",
+          stringField(data, "runId") && `Run ${stringField(data, "runId")}`,
+          stringField(data, "threadId") && `Thread ${stringField(data, "threadId")}`,
+        ]
+          .filter((part): part is string => Boolean(part))
+          .join(" · "),
+        payload: event,
+      };
+    case "RUN_FINISHED":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: [
+          "Agent 运行结束",
+          stringField(data, "runId") && `Run ${stringField(data, "runId")}`,
+        ]
+          .filter((part): part is string => Boolean(part))
+          .join(" · "),
+        payload: event,
+      };
+    case "RUN_ERROR":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: stringField(data, "message") ?? "Agent 运行失败。",
+        payload: event,
+      };
     case "TEXT_MESSAGE_CONTENT":
       return {
         type: event.type,
         title: eventTitles[event.type],
         summary: "文本已在上方聊天窗口实时流式显示。",
+        groupKey: stringField(data, "messageId"),
+      };
+    case "TEXT_MESSAGE_START":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: [
+          "开始生成助手回复",
+          stringField(data, "messageId") && `消息 ${stringField(data, "messageId")}`,
+        ]
+          .filter((part): part is string => Boolean(part))
+          .join(" · "),
+        payload: event,
+      };
+    case "TEXT_MESSAGE_END":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: "助手回复已完成。",
+        payload: event,
+      };
+    case "TOOL_CALL_START":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: [
+          stringField(data, "toolCallName") &&
+            `调用工具 ${stringField(data, "toolCallName")}`,
+          stringField(data, "toolCallId") &&
+            `调用 ID ${stringField(data, "toolCallId")}`,
+        ]
+          .filter((part): part is string => Boolean(part))
+          .join(" · ") || "开始工具调用。",
+        payload: event,
+      };
+    case "TOOL_CALL_RESULT":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: [
+          "已收到工具结果",
+          stringField(data, "toolCallId") &&
+            `调用 ID ${stringField(data, "toolCallId")}`,
+          previewContent(data?.content),
+        ]
+          .filter((part): part is string => Boolean(part))
+          .join(" · "),
+        payload: event,
+      };
+    case "REASONING_START":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: "推理阶段开始（正文隐藏）。",
+      };
+    case "REASONING_MESSAGE_CONTENT":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: "收到推理内容片段（正文隐藏）。",
+        groupKey: stringField(data, "messageId"),
+      };
+    case "REASONING_END":
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: "推理阶段结束（正文隐藏）。",
       };
     case "STEP_STARTED":
     case "STEP_FINISHED": {
-      const stepName = stringField(asRecord(event), "stepName");
+      const stepName = stringField(data, "stepName");
       return {
         type: event.type,
         title: eventTitles[event.type],
@@ -119,11 +230,10 @@ function describeEvent(event: BaseEvent): Omit<DisplayEvent, "id"> {
         payload: event.delta,
       };
     case "MESSAGES_SNAPSHOT": {
-      const eventData = asRecord(event);
-      const messages = Array.isArray(eventData?.messages)
-        ? eventData.messages
+      const messages = Array.isArray(data?.messages)
+        ? data.messages
         : [];
-      const tools = Array.isArray(eventData?.tools) ? eventData.tools : [];
+      const tools = Array.isArray(data?.tools) ? data.tools : [];
       const messageSummaries = messages
         .map(summarizeMessage)
         .filter((summary): summary is string => Boolean(summary))
@@ -134,7 +244,7 @@ function describeEvent(event: BaseEvent): Omit<DisplayEvent, "id"> {
         summary: [
           `已同步 ${messages.length} 条消息`,
           ...messageSummaries,
-          ...(eventData && Array.isArray(eventData.tools)
+          ...(data && Array.isArray(data.tools)
             ? [`可用工具 ${tools.length} 个`]
             : []),
         ].join(" · "),
@@ -203,11 +313,9 @@ export function useAgentEventLog(agent: HttpAgent): DisplayEvent[] {
     const subscription = agent.subscribe({
       onEvent: ({ event }) => {
         if (
-          event.type === "TEXT_MESSAGE_CONTENT" ||
+          !supportedEventTypes.has(event.type) ||
           event.type === "TOOL_CALL_ARGS" ||
-          event.type === "TOOL_CALL_END" ||
-          event.type === "REASONING_MESSAGE_CONTENT" ||
-          event.type === "REASONING_MESSAGE_CHUNK"
+          event.type === "TOOL_CALL_END"
         ) {
           return;
         }
