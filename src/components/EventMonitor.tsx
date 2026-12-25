@@ -23,11 +23,11 @@ export function EventMonitor({ events }: EventMonitorProps) {
   }, [events]);
 
   return (
-    <details className="event-monitor" open>
-      <summary>
+    <section className="event-monitor" aria-label="AG-UI 事件流">
+      <header className="event-monitor-header">
         <span>AG-UI 事件流</span>
         <span className="event-count">{events.length}</span>
-      </summary>
+      </header>
       <ol className="event-list" aria-live="polite" ref={eventListRef}>
         {events.length === 0 ? (
           <li className="event-empty">发送消息后，运行、工具、状态和消息事件会显示在这里。</li>
@@ -49,6 +49,6 @@ export function EventMonitor({ events }: EventMonitorProps) {
           ))
         )}
       </ol>
-    </details>
+    </section>
   );
 }
