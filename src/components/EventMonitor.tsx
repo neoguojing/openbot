@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import type { DisplayEvent } from "../hooks/useAgentEventLog";
 
 type EventMonitorProps = {
@@ -12,13 +13,22 @@ function formatEventPayload(payload: unknown): string {
 }
 
 export function EventMonitor({ events }: EventMonitorProps) {
+  const eventListRef = useRef<HTMLOListElement>(null);
+
+  useLayoutEffect(() => {
+    const eventList = eventListRef.current;
+    if (eventList) {
+      eventList.scrollTop = eventList.scrollHeight;
+    }
+  }, [events]);
+
   return (
     <details className="event-monitor" open>
       <summary>
         <span>AG-UI 事件流</span>
         <span className="event-count">{events.length}</span>
       </summary>
-      <ol className="event-list" aria-live="polite">
+      <ol className="event-list" aria-live="polite" ref={eventListRef}>
         {events.length === 0 ? (
           <li className="event-empty">发送消息后，运行、工具、状态和消息事件会显示在这里。</li>
         ) : (
