@@ -21,7 +21,7 @@ const eventTitles: Record<string, string> = {
   TEXT_MESSAGE_END: "助手消息完成",
   TOOL_CALL_START: "工具调用开始",
   TOOL_CALL_ARGS: "工具参数",
-  TOOL_CALL_END: "工具调用完成",
+  TOOL_CALL_END: "工具调用参数完成",
   TOOL_CALL_RESULT: "工具返回结果",
   STATE_SNAPSHOT: "共享状态快照",
   STATE_DELTA: "共享状态变更",
@@ -41,6 +41,41 @@ const eventTitles: Record<string, string> = {
   RAW: "原始事件",
 };
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function stringField(
+  record: Record<string, unknown> | undefined,
+  field: string,
+): string | undefined {
+  const value = record?.[field];
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function summarizeMessage(message: unknown): string | undefined {
+  const record = asRecord(message);
+  if (!record) {
+    return undefined;
+  }
+
+  const kind = stringField(record, "type") ?? stringField(record, "role");
+  const name = stringField(record, "name");
+  const status = stringField(record, "status");
+  const content = stringField(record, "content");
+  const contentPreview =
+    content && content.length > 120 ? `${content.slice(0, 120)}…` : content;
+  const parts = [
+    kind === "tool" ? "工具结果" : kind,
+    name,
+    status,
+    contentPreview,
+  ].filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+}
+
 function describeEvent(event: BaseEvent): Omit<DisplayEvent, "id"> {
   if (event.type.startsWith("REASONING_")) {
     return {
@@ -57,6 +92,18 @@ function describeEvent(event: BaseEvent): Omit<DisplayEvent, "id"> {
         title: eventTitles[event.type],
         summary: "文本已在上方聊天窗口实时流式显示。",
       };
+    case "STEP_STARTED":
+    case "STEP_FINISHED": {
+      const stepName = stringField(asRecord(event), "stepName");
+      return {
+        type: event.type,
+        title: eventTitles[event.type],
+        summary: stepName
+          ? `${event.type === "STEP_STARTED" ? "开始" : "完成"}步骤：${stepName}`
+          : "收到步骤进度事件。",
+        payload: event,
+      };
+    }
     case "STATE_SNAPSHOT":
       return {
         type: event.type,
@@ -72,23 +119,26 @@ function describeEvent(event: BaseEvent): Omit<DisplayEvent, "id"> {
         payload: event.delta,
       };
     case "MESSAGES_SNAPSHOT": {
-      const messages = Array.isArray(event.messages) ? event.messages : [];
+      const eventData = asRecord(event);
+      const messages = Array.isArray(eventData?.messages)
+        ? eventData.messages
+        : [];
+      const tools = Array.isArray(eventData?.tools) ? eventData.tools : [];
+      const messageSummaries = messages
+        .map(summarizeMessage)
+        .filter((summary): summary is string => Boolean(summary))
+        .slice(-2);
       return {
         type: event.type,
         title: eventTitles[event.type],
-        summary: `已同步 ${messages.length} 条消息。`,
-        payload: messages.map((message: unknown) => {
-          const data =
-            message !== null && typeof message === "object"
-              ? (message as Record<string, unknown>)
-              : {};
-          return {
-            id: data.id,
-            role: data.role,
-            name: data.name,
-            subagentRunId: data.subagentRunId,
-          };
-        }),
+        summary: [
+          `已同步 ${messages.length} 条消息`,
+          ...messageSummaries,
+          ...(eventData && Array.isArray(eventData.tools)
+            ? [`可用工具 ${tools.length} 个`]
+            : []),
+        ].join(" · "),
+        payload: event,
       };
     }
     default:
@@ -155,6 +205,7 @@ export function useAgentEventLog(agent: HttpAgent): DisplayEvent[] {
         if (
           event.type === "TEXT_MESSAGE_CONTENT" ||
           event.type === "TOOL_CALL_ARGS" ||
+          event.type === "TOOL_CALL_END" ||
           event.type === "REASONING_MESSAGE_CONTENT" ||
           event.type === "REASONING_MESSAGE_CHUNK"
         ) {
@@ -169,6 +220,32 @@ export function useAgentEventLog(agent: HttpAgent): DisplayEvent[] {
           summary: `正在接收 ${toolCallName} 的参数。`,
           payload: partialToolCallArgs,
           groupKey: event.toolCallId,
+        });
+      },
+      onToolCallEndEvent: ({ event, toolCallName, toolCallArgs }) => {
+        const rawEvent = asRecord(event.rawEvent);
+        const metadata = asRecord(rawEvent?.metadata);
+        const agentName = stringField(metadata, "lc_agent_name");
+        const nodeName = stringField(metadata, "langgraph_node");
+        const context = [
+          agentName && `Agent ${agentName}`,
+          nodeName && `节点 ${nodeName}`,
+        ].filter((part): part is string => Boolean(part));
+
+        appendEvent({
+          type: event.type,
+          title: eventTitles[event.type],
+          summary: [
+            toolCallName ? `工具 ${toolCallName}` : "工具调用参数已收齐",
+            `调用 ID ${event.toolCallId}`,
+            ...context,
+          ].join(" · "),
+          payload: {
+            toolCallName,
+            toolCallId: event.toolCallId,
+            toolCallArgs,
+            rawEvent: event.rawEvent,
+          },
         });
       },
       onTextMessageEndEvent: ({ event, messages, textMessageBuffer }) => {
