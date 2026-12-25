@@ -296,6 +296,7 @@ textarea:focus-visible {
 }
 
 .main-panel {
+  position: relative;
   display: flex;
   min-width: 0;
   height: 100%;
@@ -445,11 +446,9 @@ textarea:focus-visible {
 }
 
 .chat-workspace {
-  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
-  overflow: hidden;
 }
 
 .chat-frame {
@@ -471,9 +470,10 @@ textarea:focus-visible {
 
 .event-sidebar {
   position: absolute;
-  top: 0;
+  z-index: 1;
+  top: 61px;
   right: 0;
-  bottom: 28px;
+  bottom: 0;
   display: flex;
   width: 314px;
   min-height: 0;
