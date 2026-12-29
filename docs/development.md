@@ -134,6 +134,9 @@ node -e "require('node:fs').rmSync('dist', { recursive: true, force: true })"
 ### 主要文件
 
 - `src/App.tsx`：CopilotKit 聊天界面、AG-UI Agent 注册、端点与凭据设置。
+- `src/components/ChatInputWithUploads.tsx`：带文件上传能力的聊天输入框组件。
+- `src/hooks/useFileUploads.tsx`：上传队列、状态管理和上传上下文。
+- `src/lib/files.ts`：`/files` 端点推导、上传请求、错误映射和消息拼接。
 - `src/styles.css`：应用界面和响应式样式。
 - `src/main.tsx`：React 应用入口。
 - `index.html`：Vite 页面入口和 HTML 元数据。
@@ -159,6 +162,18 @@ node -e "require('node:fs').rmSync('dist', { recursive: true, force: true })"
 
 连接失败时先确认端点地址、后端运行状态、认证信息和 CORS 配置。此客户端连接
 的是 Agent 协议端点，而不是模型供应商的 API 地址。
+
+## 文件上传
+
+对话框输入框左侧的回形针按钮和文件拖拽都会把文件上传到与 Agent 端点同一服务
+地址的 `POST /files`（例如 Agent 端点为 `http://localhost:8000/agent` 时，上传
+端点为 `http://localhost:8000/files`），并复用连接设置中的 Bearer Token 和自定义
+请求头。`business` 表单字段默认是 `resume`。
+
+上传成功后，客户端使用响应中的 `file_path` 作为消息文本中的文件路径发送给
+`/agent`：有输入文字时在末尾追加 `文件路径：<path>`，仅上传文件时默认发送
+“用后台异步任务解析 <path>”。每个文件必须非空且不超过 20 MiB。后端需要允许
+客户端来源通过 CORS 访问 `/files`，并允许 `POST` 与 `Authorization` 请求头。
 
 ## 依赖维护
 

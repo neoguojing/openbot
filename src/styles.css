@@ -1036,3 +1036,160 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+.chat-upload-composer {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.upload-file-input {
+  display: none;
+}
+
+.upload-attach-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.upload-queue {
+  display: flex;
+  width: 100%;
+  max-width: 48rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.upload-chip {
+  display: inline-flex;
+  max-width: min(260px, 100%);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid #30312b;
+  border-radius: 9px;
+  background: #1b1c19;
+  color: #d8d9d3;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.upload-chip.is-error {
+  border-color: #693b37;
+  background: #2c1d1b;
+  color: #f1a59a;
+}
+
+.upload-chip-status {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: #292c22;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.upload-chip.is-uploading .upload-chip-status {
+  background: transparent;
+}
+
+.upload-chip.is-error .upload-chip-status {
+  background: #452a27;
+  color: #f1a59a;
+}
+
+.upload-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #555744;
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: upload-spin 0.8s linear infinite;
+}
+
+@keyframes upload-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.upload-chip-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.upload-chip-name {
+  max-width: 190px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-chip-meta {
+  max-width: 190px;
+  overflow: hidden;
+  color: #85867f;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-chip.is-error .upload-chip-meta {
+  color: #e08d82;
+}
+
+.upload-chip-remove {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.65;
+}
+
+.upload-chip-remove:hover {
+  background: #ffffff14;
+  opacity: 1;
+}
+
+.upload-hint {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0 16px;
+  color: #929583;
+  font-size: 10px;
+}
+
+.upload-drop-hint {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 8px 12px;
+  border: 1px dashed #819451;
+  border-radius: 8px;
+  background: #20231b;
+  color: #d2e9a2;
+  font-size: 11px;
+  text-align: center;
+}

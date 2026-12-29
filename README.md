@@ -55,6 +55,8 @@ route configured by your LangGraph server.
 
 - CopilotKit's chat UI, wired to an AG-UI `HttpAgent`
 - Configurable endpoint, Bearer authentication, and custom string headers
+- File uploads to the same service as the agent (`POST /files`), with the
+  returned server file path embedded in the chat message
 - A fresh AG-UI thread ID for each new chat
 - Responsive layout for desktop and mobile browsers
 - Electron desktop packaging for Windows and Linux

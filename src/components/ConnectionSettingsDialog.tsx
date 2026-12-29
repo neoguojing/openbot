@@ -65,7 +65,8 @@ export function ConnectionSettingsDialog({
           </button>
         </div>
         <p className="dialog-description">
-          连接实现 AG-UI 协议的 LangGraph 服务。凭据只在当前浏览器会话中使用。
+          连接实现 AG-UI 协议的 LangGraph 服务。文件上传复用同一服务地址的
+          <code> /files </code>端点。凭据只在当前浏览器会话中使用。
         </p>
         <form className="settings-form" onSubmit={saveSettings}>
           <label>

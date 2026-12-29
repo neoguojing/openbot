@@ -2,11 +2,16 @@ import { useMemo, useState } from "react";
 import { HttpAgent } from "@ag-ui/client";
 import { CopilotChat, CopilotKit } from "@copilotkit/react-core/v2";
 import "@copilotkit/react-core/v2/styles.css";
+import { ChatInputWithUploads } from "./components/ChatInputWithUploads";
 import { ConnectionSettingsDialog } from "./components/ConnectionSettingsDialog";
 import { EventMonitor } from "./components/EventMonitor";
 import { SettingsIcon } from "./components/SettingsIcon";
 import { Sidebar } from "./components/Sidebar";
 import { useAgentEventLog } from "./hooks/useAgentEventLog";
+import {
+  FileUploadsProvider,
+  useFileUploads,
+} from "./hooks/useFileUploads";
 import {
   emptySettings,
   makeThreadId,
@@ -40,11 +45,13 @@ export default function App() {
     [connection, threadId],
   );
   const eventLog = useAgentEventLog(agent);
+  const fileUploads = useFileUploads(connection);
 
   function applySettings(
     nextSettings: ConnectionSettings,
     nextConnection: ActiveConnection,
   ) {
+    fileUploads.resetUploads();
     setSettings(nextSettings);
     setConnection(nextConnection);
     setThreadId(makeThreadId());
@@ -61,6 +68,7 @@ export default function App() {
   }
 
   function startNewChat() {
+    fileUploads.resetUploads();
     setThreadId(makeThreadId());
     setError("");
     setNotice("");
@@ -137,36 +145,43 @@ export default function App() {
               agent="langgraph"
               selfManagedAgents={{ langgraph: agent }}
             >
-              <CopilotChat
-                agentId="langgraph"
-                onError={(event) => {
-                  if ("error" in event && event.error instanceof Error) {
-                    setError(event.error.message);
-                  } else {
-                    setError("Agent request failed. Check the endpoint and CORS settings.");
-                  }
-                }}
-                labels={{
-                  chatInputPlaceholder: "给 LangGraph Agent 发送消息…",
-                }}
-                welcomeScreen={({ input }) => (
-                  <div className="welcome-screen">
-                    <div className="welcome-icon" aria-hidden="true">
-                      <span>✳</span>
+              <FileUploadsProvider value={fileUploads}>
+                <CopilotChat
+                  agentId="langgraph"
+                  input={ChatInputWithUploads}
+                  onError={(event) => {
+                    if ("error" in event && event.error instanceof Error) {
+                      setError(event.error.message);
+                    } else {
+                      setError("Agent request failed. Check the endpoint and CORS settings.");
+                    }
+                  }}
+                  labels={{
+                    chatInputPlaceholder: "给 LangGraph Agent 发送消息…",
+                    chatInputToolbarAddButtonLabel: "上传文件",
+                    chatInputToolbarSendButtonLabel: "发送消息",
+                    chatInputToolbarStopButtonLabel: "停止",
+                    chatDisclaimerText: "上传的文件会保存在当前 Agent 服务并随消息发送。AI 可能会出错，请核实重要信息。",
+                  }}
+                  welcomeScreen={({ input }) => (
+                    <div className="welcome-screen">
+                      <div className="welcome-icon" aria-hidden="true">
+                        <span>✳</span>
+                      </div>
+                      <div className="eyebrow">AGENT WORKSPACE</div>
+                      <h2>你好，今天想一起<br />解决什么问题？</h2>
+                      <p>
+                        直接向你的 LangGraph Agent 提问，或描述一个需要协助的任务。
+                      </p>
+                      {input}
+                      <div className="welcome-footnote">
+                        <span className="sparkle">✦</span>
+                        由你的 Agent 驱动 · 消息通过 AG-UI 实时传输
+                      </div>
                     </div>
-                    <div className="eyebrow">AGENT WORKSPACE</div>
-                    <h2>你好，今天想一起<br />解决什么问题？</h2>
-                    <p>
-                      直接向你的 LangGraph Agent 提问，或描述一个需要协助的任务。
-                    </p>
-                    {input}
-                    <div className="welcome-footnote">
-                      <span className="sparkle">✦</span>
-                      由你的 Agent 驱动 · 消息通过 AG-UI 实时传输
-                    </div>
-                  </div>
-                )}
-              />
+                  )}
+                />
+              </FileUploadsProvider>
             </CopilotKit>
           </section>
           {eventPanelOpen && (
